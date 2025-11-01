@@ -131,10 +131,30 @@ class PlaylistViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         user = self.request.user
-        return Playlist.objects.filter(Q(user=user) | Q(is_public=True))
+        if self.action in ['list', 'retrieve']:
+            return Playlist.objects.filter(Q(user=user) | Q(is_public=True))
+        return Playlist.objects.filter(user=user)
     
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+    
+    def update(self, request, *args, **kwargs):
+        playlist = self.get_object()
+        if playlist.user != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+    
+    def partial_update(self, request, *args, **kwargs):
+        playlist = self.get_object()
+        if playlist.user != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        return super().partial_update(request, *args, **kwargs)
+    
+    def destroy(self, request, *args, **kwargs):
+        playlist = self.get_object()
+        if playlist.user != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
     
     @action(detail=True, methods=['post'])
     def add_track(self, request, pk=None):
